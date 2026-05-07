@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Sổ quỹ{% endblock %}
+{% block page_title %}Sổ quỹ - Thu chi{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white"><div class="card-body">
+            <h6>Tổng thu</h6><h3>{{ format_currency(total_income) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white"><div class="card-body">
+            <h6>Tổng chi</h6><h3>{{ format_currency(total_expense) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white"><div class="card-body">
+            <h6>Số dư</h6><h3>{{ format_currency(balance) }}</h3>
+        </div></div>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <select class="form-select" name="type">
+                    <option value="">Tất cả</option>
+                    <option value="income" {{ 'selected' if selected_type == 'income' }}>Thu</option>
+                    <option value="expense" {{ 'selected' if selected_type == 'expense' }}>Chi</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="category">
+                    <option value="">Tất cả loại</option>
+                    {% for c in categories %}<option value="{{ c }}" {{ 'selected' if selected_category == c }}>{{ c }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary w-100"><i class="bi bi-search"></i></button></div>
+            <div class="col-md-3 text-end">
+                <a href="{{ url_for('transactions.income') }}" class="btn btn-success"><i class="bi bi-plus-circle me-2"></i>Thu</a>
+                <a href="{{ url_for('transactions.expense') }}" class="btn btn-danger"><i class="bi bi-dash-circle me-2"></i>Chi</a>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Mã</th><th>Loại</th><th>Danh mục</th><th class="text-end">Số tiền</th><th>Mô tả</th><th>Người tạo</th><th>Ngày</th></tr></thead>
+        <tbody>
+            {% for t in transactions.items %}
+            <tr>
+                <td>{{ t.code }}</td>
+                <td>{% if t.transaction_type.value == 'income' %}<span class="badge bg-success">Thu</span>{% else %}<span class="badge bg-danger">Chi</span>{% endif %}</td>
+                <td>{{ t.category }}</td>
+                <td class="text-end {% if t.transaction_type.value == 'income' %}text-success{% else %}text-danger{% endif %}">
+                    {% if t.transaction_type.value == 'income' %}+{% else %}-{% endif %}{{ format_currency(t.amount) }}
+                </td>
+                <td>{{ t.description or '-' }}</td>
+                <td>{{ t.user.full_name if t.user else '-' }}</td>
+                <td>{{ format_datetime(t.created_at) }}</td>
+            </tr>
+            {% else %}<tr><td colspan="7" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

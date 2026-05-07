@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Khách hàng{% endblock %}
+{% block page_title %}Quản lý khách hàng{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Tìm tên, SĐT...">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="type">
+                    <option value="">Tất cả loại</option>
+                    <option value="regular" {{ 'selected' if selected_type == 'regular' }}>Khách thường</option>
+                    <option value="loyal" {{ 'selected' if selected_type == 'loyal' }}>Thân thiết</option>
+                    <option value="vip" {{ 'selected' if selected_type == 'vip' }}>VIP</option>
+                </select>
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i></button></div>
+            <div class="col-md-5 text-end">
+                <a href="{{ url_for('customers.debts') }}" class="btn btn-outline-warning"><i class="bi bi-credit-card me-2"></i>Công nợ</a>
+                <a href="{{ url_for('customers.create') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-2"></i>Thêm</a>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="table-container">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Mã KH</th><th>Tên</th><th>SĐT</th><th>Loại</th><th class="text-end">Tổng mua</th><th class="text-end">Nợ</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                {% for c in customers.items %}
+                <tr>
+                    <td>{{ c.code }}</td>
+                    <td><a href="{{ url_for('customers.view', id=c.id) }}">{{ c.name }}</a></td>
+                    <td>{{ c.phone or '-' }}</td>
+                    <td>{{ c.get_type_display() }}</td>
+                    <td class="text-end">{{ format_currency(c.total_spent) }}</td>
+                    <td class="text-end {% if c.debt_amount > 0 %}text-danger{% endif %}">{{ format_currency(c.debt_amount) if c.debt_amount > 0 else '-' }}</td>
+                    <td><a href="{{ url_for('customers.edit', id=c.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td>
+                </tr>
+                {% else %}<tr><td colspan="7" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

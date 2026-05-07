@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Sản phẩm bán chạy{% endblock %}
+{% block page_title %}Báo cáo sản phẩm{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <select class="form-select" name="period">
+                    <option value="this_month" {{ 'selected' if period == 'this_month' }}>Tháng này</option>
+                    <option value="this_year" {{ 'selected' if period == 'this_year' }}>Năm nay</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div>
+            <div class="col-md-5 text-end">
+                <a href="{{ url_for('reports.export', report_type='products') }}?period={{ period }}" class="btn btn-success"><i class="bi bi-download me-2"></i>Xuất Excel</a>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Top sản phẩm bán chạy</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>#</th><th>Mã SP</th><th>Tên</th><th class="text-center">SL bán</th><th class="text-end">Doanh thu</th><th class="text-end">Lợi nhuận</th></tr></thead>
+                    <tbody>
+                        {% for p in top_products %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ p.code }}</td>
+                            <td>{{ p.name }}</td>
+                            <td class="text-center">{{ p.total_qty }}</td>
+                            <td class="text-end">{{ format_currency(p.total_revenue or 0) }}</td>
+                            <td class="text-end text-success">{{ format_currency(p.profit or 0) }}</td>
+                        </tr>
+                        {% else %}<tr><td colspan="6" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Biểu đồ</h6></div>
+            <div class="card-body">
+                <canvas id="productChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('productChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{ data: {{ chart_data | tojson }}, backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545','#6c757d','#0dcaf0','#d63384','#fd7e14','#20c997','#6610f2'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+});
+</script>
+{% endblock %}

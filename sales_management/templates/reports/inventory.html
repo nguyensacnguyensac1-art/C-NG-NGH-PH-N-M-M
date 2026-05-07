@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo tồn kho{% endblock %}
+{% block page_title %}Báo cáo tồn kho{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <h6>Tổng SP</h6><h3>{{ total_products }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <h6>Sắp hết</h6><h3 class="text-warning">{{ low_stock | length }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <h6>Hết hàng</h6><h3 class="text-danger">{{ out_of_stock | length }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <h6>Giá trị kho</h6><h3 class="text-success">{{ format_currency(stock_value) }}</h3>
+        </div></div>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark"><h6 class="mb-0">Sản phẩm sắp hết</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Sản phẩm</th><th class="text-center">Tồn</th></tr></thead>
+                    <tbody>
+                        {% for p in low_stock %}<tr><td>{{ p.name }}</td><td class="text-center">{{ p.stock_quantity }}</td></tr>{% else %}<tr><td colspan="2" class="text-center py-3">Không có</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white"><h6 class="mb-0">Sản phẩm hết hàng</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Sản phẩm</th><th class="text-center">Tồn</th></tr></thead>
+                    <tbody>
+                        {% for p in out_of_stock %}<tr><td>{{ p.name }}</td><td class="text-center text-danger">{{ p.stock_quantity }}</td></tr>{% else %}<tr><td colspan="2" class="text-center py-3">Không có</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

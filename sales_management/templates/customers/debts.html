@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Công nợ{% endblock %}
+{% block page_title %}Quản lý công nợ{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h6>Tổng công nợ</h6>
+                <h3>{{ format_currency(total_debt) }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Mã KH</th><th>Tên</th><th>SĐT</th><th class="text-end">Công nợ</th><th>Thao tác</th></tr></thead>
+        <tbody>
+            {% for c in customers.items %}
+            <tr>
+                <td>{{ c.code }}</td>
+                <td><a href="{{ url_for('customers.view', id=c.id) }}">{{ c.name }}</a></td>
+                <td>{{ c.phone or '-' }}</td>
+                <td class="text-end text-danger"><strong>{{ format_currency(c.debt_amount) }}</strong></td>
+                <td><a href="{{ url_for('customers.view', id=c.id) }}" class="btn btn-sm btn-success"><i class="bi bi-cash me-1"></i>Thu tiền</a></td>
+            </tr>
+            {% else %}<tr><td colspan="5" class="text-center py-4">Không có công nợ</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}Chi tiết sản phẩm{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        {% if product.image %}
+        <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="img-fluid rounded shadow">
+        {% else %}
+        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 300px;">
+            <i class="bi bi-image text-muted" style="font-size: 5rem;"></i>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <h3>{{ product.name }}</h3>
+                <p class="text-muted">Mã: {{ product.code }} {% if product.barcode %}| Barcode: {{ product.barcode }}{% endif %}</p>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Danh mục:</strong> {{ product.category.name if product.category else 'Chưa phân loại' }}</p>
+                        <p><strong>Đơn vị:</strong> {{ product.unit }}</p>
+                        <p><strong>Tồn kho:</strong> 
+                            {% if product.stock_quantity <= 0 %}<span class="badge bg-danger">Hết hàng</span>
+                            {% elif product.is_low_stock() %}<span class="badge bg-warning text-dark">{{ product.stock_quantity }} {{ product.unit }}</span>
+                            {% else %}<span class="badge bg-success">{{ product.stock_quantity }} {{ product.unit }}</span>{% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Giá nhập:</strong> {{ format_currency(product.cost_price) }}</p>
+                        <p><strong>Giá bán:</strong> <span class="text-primary fs-5">{{ format_currency(product.sale_price) }}</span></p>
+                        <p><strong>Giá sỉ:</strong> {{ format_currency(product.wholesale_price) }}</p>
+                        <p><strong>Giá VIP:</strong> {{ format_currency(product.vip_price) }}</p>
+                    </div>
+                </div>
+                {% if product.description %}
+                <hr>
+                <p><strong>Mô tả:</strong></p>
+                <p>{{ product.description }}</p>
+                {% endif %}
+                <hr>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('products.edit', id=product.id) }}" class="btn btn-primary"><i class="bi bi-pencil me-2"></i>Sửa</a>
+                    <a href="{{ url_for('products.index') }}" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

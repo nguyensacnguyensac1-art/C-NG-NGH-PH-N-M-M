@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Người dùng{% endblock %}
+{% block page_title %}Quản lý người dùng{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <form method="GET" class="d-flex gap-2">
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Tìm kiếm...">
+                    <button class="btn btn-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" onchange="location.href='?role='+this.value">
+                    <option value="">Tất cả vai trò</option>
+                    <option value="admin" {{ 'selected' if selected_role == 'admin' }}>Admin</option>
+                    <option value="manager" {{ 'selected' if selected_role == 'manager' }}>Quản lý</option>
+                    <option value="sales" {{ 'selected' if selected_role == 'sales' }}>Bán hàng</option>
+                    <option value="warehouse" {{ 'selected' if selected_role == 'warehouse' }}>Kho</option>
+                </select>
+            </div>
+            <div class="col-md-5 text-end">
+                <a href="{{ url_for('settings.create_user') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-2"></i>Thêm người dùng</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Username</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Đăng nhập cuối</th><th>Thao tác</th></tr></thead>
+        <tbody>
+            {% for u in users.items %}
+            <tr>
+                <td><strong>{{ u.username }}</strong></td>
+                <td>{{ u.full_name }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.get_role_display() }}</td>
+                <td>{% if u.is_active %}<span class="badge bg-success">Hoạt động</span>{% else %}<span class="badge bg-danger">Đã khóa</span>{% endif %}</td>
+                <td>{{ format_datetime(u.last_login) if u.last_login else 'Chưa đăng nhập' }}</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('settings.edit_user', id=u.id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        {% if u.id != current_user.id %}
+                        <a href="{{ url_for('settings.toggle_user', id=u.id) }}" class="btn btn-outline-warning"><i class="bi bi-{{ 'lock' if u.is_active else 'unlock' }}"></i></a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}<tr><td colspan="7" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

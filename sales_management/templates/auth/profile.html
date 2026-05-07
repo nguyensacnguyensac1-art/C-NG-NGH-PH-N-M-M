@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Thông tin cá nhân{% endblock %}
+{% block page_title %}Thông tin cá nhân{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Tên đăng nhập</label>
+                        <input type="text" class="form-control" value="{{ current_user.username }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Họ tên</label>
+                        <input type="text" class="form-control" name="full_name" value="{{ current_user.full_name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" value="{{ current_user.email }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="text" class="form-control" name="phone" value="{{ current_user.phone or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Vai trò</label>
+                        <input type="text" class="form-control" value="{{ current_user.get_role_display() }}" disabled>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-2"></i>Cập nhật</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

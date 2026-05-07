@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Hóa đơn {{ order.order_code }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 14px; padding: 20px; max-width: 80mm; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        th, td { padding: 5px; text-align: left; border-bottom: 1px dashed #ccc; }
+        .text-right { text-align: right; }
+        .total { font-weight: bold; font-size: 16px; }
+        .footer { text-align: center; margin-top: 20px; }
+        @media print { body { padding: 0; } }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="header">
+        <h2>HÓA ĐƠN BÁN HÀNG</h2>
+        <p>{{ order.order_code }}</p>
+        <p>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    {% if order.customer %}<p>KH: {{ order.customer.name }} - {{ order.customer.phone or '' }}</p>{% endif %}
+    <table>
+        <thead><tr><th>SP</th><th class="text-right">SL</th><th class="text-right">Giá</th><th class="text-right">TT</th></tr></thead>
+        <tbody>
+            {% for item in order.items %}
+            <tr><td>{{ item.product_name }}</td><td class="text-right">{{ item.quantity }}</td><td class="text-right">{{ '{:,.0f}'.format(item.unit_price) }}</td><td class="text-right">{{ '{:,.0f}'.format(item.subtotal) }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="total">TỔNG: {{ '{:,.0f}'.format(order.total_amount) }} đ</p>
+    <p>Thanh toán: {{ '{:,.0f}'.format(order.paid_amount) }} đ</p>
+    {% if order.debt_amount > 0 %}<p>Còn nợ: {{ '{:,.0f}'.format(order.debt_amount) }} đ</p>{% endif %}
+    <div class="footer"><p>Cảm ơn quý khách!</p></div>
+</body>
+</html>

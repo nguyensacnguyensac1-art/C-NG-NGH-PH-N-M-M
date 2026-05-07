@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Danh mục sản phẩm{% endblock %}
+{% block page_title %}Quản lý danh mục{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Danh sách danh mục</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Tên danh mục</th><th>Mô tả</th><th>Số SP</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                        {% for c in categories %}
+                        <tr>
+                            <td><strong>{{ c.name }}</strong></td>
+                            <td>{{ c.description or '-' }}</td>
+                            <td>{{ c.products.count() }}</td>
+                            <td>
+                                <form action="{{ url_for('products.delete_category', id=c.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Xóa danh mục này?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}<tr><td colspan="4" class="text-center py-4">Chưa có danh mục nào</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Thêm danh mục mới</h6></div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('products.create_category') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Tên danh mục</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea class="form-control" name="description" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle me-2"></i>Thêm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

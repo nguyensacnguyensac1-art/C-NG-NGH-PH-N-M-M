@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo thu chi{% endblock %}
+{% block page_title %}Báo cáo thu chi{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <select class="form-select" name="period">
+                    <option value="this_month" {{ 'selected' if period == 'this_month' }}>Tháng này</option>
+                    <option value="this_year" {{ 'selected' if period == 'this_year' }}>Năm nay</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div>
+        </form>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white"><div class="card-body">
+            <h6>Tổng thu</h6><h3>{{ format_currency(total_income) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white"><div class="card-body">
+            <h6>Tổng chi</h6><h3>{{ format_currency(total_expense) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white"><div class="card-body">
+            <h6>Số dư</h6><h3>{{ format_currency(balance) }}</h3>
+        </div></div>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Thu theo loại</h6></div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <tbody>
+                        {% for i in income_by_category %}<tr><td>{{ i.category }}</td><td class="text-end text-success">{{ format_currency(i.total) }}</td></tr>{% else %}<tr><td class="text-center py-3">Không có</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Chi theo loại</h6></div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <tbody>
+                        {% for e in expense_by_category %}<tr><td>{{ e.category }}</td><td class="text-end text-danger">{{ format_currency(e.total) }}</td></tr>{% else %}<tr><td class="text-center py-3">Không có</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

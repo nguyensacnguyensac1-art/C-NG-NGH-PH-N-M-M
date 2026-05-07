@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Sửa sản phẩm{% endblock %}
+{% block page_title %}Sửa sản phẩm: {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pencil me-2"></i>Cập nhật thông tin sản phẩm</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Mã sản phẩm</label>
+                            <input type="text" class="form-control" name="code" value="{{ product.code }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mã vạch</label>
+                            <input type="text" class="form-control" name="barcode" value="{{ product.barcode or '' }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" value="{{ product.name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Danh mục</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">-- Chọn danh mục --</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {{ 'selected' if product.category_id == cat.id }}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Đơn vị tính</label>
+                            <input type="text" class="form-control" name="unit" value="{{ product.unit }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Giá nhập</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="cost_price" value="{{ product.cost_price }}" min="0" step="1000">
+                                <span class="input-group-text">đ</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Giá bán</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="sale_price" value="{{ product.sale_price }}" min="0" step="1000">
+                                <span class="input-group-text">đ</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Giá sỉ</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="wholesale_price" value="{{ product.wholesale_price }}" min="0" step="1000">
+                                <span class="input-group-text">đ</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Giá VIP</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="vip_price" value="{{ product.vip_price }}" min="0" step="1000">
+                                <span class="input-group-text">đ</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tồn kho hiện tại</label>
+                            <input type="number" class="form-control" value="{{ product.stock_quantity }}" disabled>
+                            <small class="text-muted">Thay đổi tồn kho qua chức năng Nhập/Xuất kho</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Cảnh báo tồn kho tối thiểu</label>
+                            <input type="number" class="form-control" name="min_stock" value="{{ product.min_stock }}" min="0">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Mô tả</label>
+                            <textarea class="form-control" name="description" rows="3">{{ product.description or '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Hình ảnh</label>
+                            {% if product.image %}
+                            <div class="mb-2">
+                                <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="rounded" style="max-width: 150px;">
+                            </div>
+                            {% endif %}
+                            <input type="file" class="form-control" name="image" accept="image/*">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {{ 'checked' if product.is_active }}>
+                                <label class="form-check-label" for="isActive">Đang kinh doanh</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-2"></i>Cập nhật</button>
+                        <a href="{{ url_for('products.index') }}" class="btn btn-outline-secondary"><i class="bi bi-x-circle me-2"></i>Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

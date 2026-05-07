@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử kho{% endblock %}
+{% block page_title %}Lịch sử nhập xuất kho{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <select class="form-select" name="product_id">
+                    <option value="">Tất cả SP</option>
+                    {% for p in products %}<option value="{{ p.id }}" {{ 'selected' if selected_product == p.id }}>{{ p.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="type">
+                    <option value="">Tất cả loại</option>
+                    <option value="import" {{ 'selected' if selected_type == 'import' }}>Nhập</option>
+                    <option value="export" {{ 'selected' if selected_type == 'export' }}>Xuất</option>
+                    <option value="adjustment" {{ 'selected' if selected_type == 'adjustment' }}>Điều chỉnh</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary w-100"><i class="bi bi-search"></i></button></div>
+        </form>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Mã phiếu</th><th>Sản phẩm</th><th>Loại</th><th class="text-center">SL</th><th class="text-center">Trước</th><th class="text-center">Sau</th><th>Người thực hiện</th><th>Thời gian</th></tr></thead>
+        <tbody>
+            {% for m in movements.items %}
+            <tr>
+                <td>{{ m.reference_code or '-' }}</td>
+                <td>{{ m.product.name }}</td>
+                <td>
+                    {% if m.movement_type.value == 'import' %}<span class="badge bg-success">Nhập</span>
+                    {% elif m.movement_type.value == 'export' %}<span class="badge bg-warning text-dark">Xuất</span>
+                    {% else %}<span class="badge bg-info">Điều chỉnh</span>{% endif %}
+                </td>
+                <td class="text-center">{{ m.quantity }}</td>
+                <td class="text-center">{{ m.quantity_before }}</td>
+                <td class="text-center">{{ m.quantity_after }}</td>
+                <td>{{ m.user.full_name if m.user else '-' }}</td>
+                <td>{{ format_datetime(m.created_at) }}</td>
+            </tr>
+            {% else %}<tr><td colspan="8" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

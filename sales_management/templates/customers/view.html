@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}Chi tiết khách hàng{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Thông tin</h6></div>
+            <div class="card-body">
+                <p><strong>Mã KH:</strong> {{ customer.code }}</p>
+                <p><strong>Tên:</strong> {{ customer.name }}</p>
+                <p><strong>SĐT:</strong> {{ customer.phone or 'N/A' }}</p>
+                <p><strong>Email:</strong> {{ customer.email or 'N/A' }}</p>
+                <p><strong>Địa chỉ:</strong> {{ customer.address or 'N/A' }}</p>
+                <p><strong>Loại:</strong> {{ customer.get_type_display() }}</p>
+                <hr>
+                <p><strong>Tổng chi tiêu:</strong> <span class="text-success">{{ format_currency(customer.total_spent) }}</span></p>
+                <p><strong>Công nợ:</strong> <span class="text-danger">{{ format_currency(customer.debt_amount) }}</span></p>
+                <p><strong>Điểm:</strong> {{ customer.points }}</p>
+            </div>
+        </div>
+        {% if customer.debt_amount > 0 %}
+        <div class="card mt-3">
+            <div class="card-header"><h6 class="mb-0">Thu công nợ</h6></div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('customers.pay_debt', id=customer.id) }}">
+                    <div class="mb-3">
+                        <input type="number" class="form-control" name="amount" max="{{ customer.debt_amount }}" step="1000" required placeholder="Số tiền">
+                    </div>
+                    <div class="mb-3">
+                        <select class="form-select" name="payment_method">
+                            <option value="cash">Tiền mặt</option>
+                            <option value="transfer">Chuyển khoản</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-cash me-2"></i>Thu tiền</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Lịch sử mua hàng</h6></div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Mã đơn</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td><a href="{{ url_for('orders.view', id=order.id) }}">{{ order.order_code }}</a></td>
+                            <td>{{ format_datetime(order.created_at) }}</td>
+                            <td class="text-end">{{ format_currency(order.total_amount) }}</td>
+                            <td>{{ order.get_status_display() }}</td>
+                        </tr>
+                        {% else %}<tr><td colspan="4" class="text-center py-4">Chưa có đơn hàng</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

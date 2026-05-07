@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Hệ thống quản lý bán hàng{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1">Doanh thu hôm nay</p>
+                        <h3 class="mb-0">{{ format_currency(today_revenue) }}</h3>
+                    </div>
+                    <div class="icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1">Đơn hàng hôm nay</p>
+                        <h3 class="mb-0">{{ today_orders }}</h3>
+                    </div>
+                    <div class="icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1">Sản phẩm sắp hết</p>
+                        <h3 class="mb-0 {{ 'text-danger' if low_stock_count > 0 else '' }}">{{ low_stock_count }}</h3>
+                    </div>
+                    <div class="icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1">Tổng khách hàng</p>
+                        <h3 class="mb-0">{{ total_customers }}</h3>
+                    </div>
+                    <div class="icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body py-3">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('orders.create') }}" class="btn btn-primary">
+                        <i class="bi bi-cart-plus me-2"></i>Lên đơn bán hàng
+                    </a>
+                    <a href="{{ url_for('products.create') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-circle me-2"></i>Thêm sản phẩm
+                    </a>
+                    <a href="{{ url_for('customers.create') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus me-2"></i>Thêm khách hàng
+                    </a>
+                    <a href="{{ url_for('inventory.import_stock') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-box-arrow-in-down me-2"></i>Nhập kho
+                    </a>
+                    <a href="{{ url_for('transactions.income') }}" class="btn btn-outline-success">
+                        <i class="bi bi-plus-circle me-2"></i>Phiếu thu
+                    </a>
+                    <a href="{{ url_for('transactions.expense') }}" class="btn btn-outline-danger">
+                        <i class="bi bi-dash-circle me-2"></i>Phiếu chi
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Revenue Chart -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Doanh thu 7 ngày gần nhất</h6>
+                <a href="{{ url_for('reports.revenue') }}" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Products -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Sản phẩm bán chạy</h6>
+                <a href="{{ url_for('reports.products') }}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for name, qty in top_products %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-truncate" style="max-width: 200px;">{{ name }}</span>
+                        <span class="badge bg-primary rounded-pill">{{ qty }}</span>
+                    </div>
+                    {% else %}
+                    <div class="list-group-item text-center text-muted py-4">
+                        Chưa có dữ liệu
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <!-- Recent Orders -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Đơn hàng gần đây</h6>
+                <a href="{{ url_for('orders.index') }}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('orders.view', id=order.id) }}">{{ order.order_code }}</a>
+                                </td>
+                                <td>{{ order.customer.name if order.customer else 'Khách lẻ' }}</td>
+                                <td>{{ format_currency(order.total_amount) }}</td>
+                                <td>
+                                    {% if order.status.value == 'paid' %}
+                                    <span class="badge bg-success">Đã thanh toán</span>
+                                    {% elif order.status.value == 'pending' %}
+                                    <span class="badge bg-warning">Đang xử lý</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Đã hủy</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ format_datetime(order.created_at) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">Chưa có đơn hàng nào</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Low Stock Alert -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Cảnh báo tồn kho</h6>
+                <a href="{{ url_for('inventory.index') }}?status=low" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for product in low_stock_products %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="text-truncate" style="max-width: 180px;">
+                                <strong>{{ product.name }}</strong>
+                                <br><small class="text-muted">{{ product.code }}</small>
+                            </div>
+                            <span class="badge bg-danger">{{ product.stock_quantity }} {{ product.unit }}</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="list-group-item text-center text-muted py-4">
+                        <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+                        Tất cả sản phẩm đều đủ hàng
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Revenue Chart
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    const chartData = {{ chart_data | tojson }};
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: chartData.map(d => d.date),
+            datasets: [{
+                label: 'Doanh thu (VNĐ)',
+                data: chartData.map(d => d.revenue),
+                backgroundColor: 'rgba(13, 110, 253, 0.5)',
+                borderColor: 'rgb(13, 110, 253)',
+                borderWidth: 1,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return new Intl.NumberFormat('vi-VN', {
+                                style: 'currency',
+                                currency: 'VND'
+                            }).format(context.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            if (value >= 1000000) {
+                                return (value / 1000000).toFixed(1) + 'M';
+                            } else if (value >= 1000) {
+                                return (value / 1000).toFixed(0) + 'K';
+                            }
+                            return value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

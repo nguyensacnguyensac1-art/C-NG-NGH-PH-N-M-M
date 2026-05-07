@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký hoạt động{% endblock %}
+{% block page_title %}Nhật ký hoạt động{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <select class="form-select" name="user_id">
+                    <option value="">Tất cả người dùng</option>
+                    {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if selected_user == u.id }}>{{ u.full_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" name="action" value="{{ action }}" placeholder="Hành động...">
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div>
+        </form>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th><th>IP</th><th>Thời gian</th></tr></thead>
+        <tbody>
+            {% for log in logs.items %}
+            <tr>
+                <td>{{ log.user.full_name if log.user else 'System' }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.details or '-' }}</td>
+                <td>{{ log.ip_address or '-' }}</td>
+                <td>{{ format_datetime(log.created_at) }}</td>
+            </tr>
+            {% else %}<tr><td colspan="5" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

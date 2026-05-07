@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Sản phẩm - Hệ thống quản lý bán hàng{% endblock %}
+{% block page_title %}Quản lý sản phẩm{% endblock %}
+
+{% block content %}
+<!-- Toolbar -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <form method="GET" class="d-flex gap-2">
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Tìm kiếm sản phẩm...">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="category" onchange="location.href='?category='+this.value+'&search={{ search }}'">
+                    <option value="">Tất cả danh mục</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {{ 'selected' if cat.id == selected_category }}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" onchange="location.href='?status='+this.value+'&search={{ search }}'">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="active" {{ 'selected' if selected_status == 'active' }}>Đang bán</option>
+                    <option value="inactive" {{ 'selected' if selected_status == 'inactive' }}>Ngừng bán</option>
+                    <option value="low_stock" {{ 'selected' if selected_status == 'low_stock' }}>Sắp hết hàng</option>
+                </select>
+            </div>
+            <div class="col-md-3 text-end">
+                <a href="{{ url_for('products.categories') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-folder"></i> Danh mục
+                </a>
+                <a href="{{ url_for('products.create') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Thêm mới
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="table-container">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Ảnh</th>
+                    <th>Mã SP</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th class="text-end">Giá nhập</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th style="width: 120px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products.items %}
+                <tr>
+                    <td>
+                        {% if product.image %}
+                        <img src="{{ url_for('static', filename='uploads/' + product.image) }}" 
+                             class="rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% else %}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                             style="width: 50px; height: 50px;">
+                            <i class="bi bi-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ product.code }}</strong>
+                        {% if product.barcode %}
+                        <br><small class="text-muted">{{ product.barcode }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('products.view', id=product.id) }}" class="text-decoration-none">
+                            {{ product.name }}
+                        </a>
+                    </td>
+                    <td>{{ product.category.name if product.category else '-' }}</td>
+                    <td class="text-end">{{ format_currency(product.cost_price) }}</td>
+                    <td class="text-end">{{ format_currency(product.sale_price) }}</td>
+                    <td class="text-center">
+                        {% if product.stock_quantity <= 0 %}
+                        <span class="badge bg-danger">Hết hàng</span>
+                        {% elif product.is_low_stock() %}
+                        <span class="badge bg-warning text-dark">{{ product.stock_quantity }} {{ product.unit }}</span>
+                        {% else %}
+                        <span class="badge bg-success">{{ product.stock_quantity }} {{ product.unit }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if product.is_active %}
+                        <span class="badge bg-success">Đang bán</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Ngừng bán</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('products.edit', id=product.id) }}" class="btn btn-outline-primary" title="Sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{{ url_for('products.toggle', id=product.id) }}" class="btn btn-outline-warning" title="{{ 'Ẩn' if product.is_active else 'Hiện' }}">
+                                <i class="bi bi-{{ 'eye-slash' if product.is_active else 'eye' }}"></i>
+                            </a>
+                            <form action="{{ url_for('products.delete', id=product.id) }}" method="POST" class="d-inline" 
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này?')">
+                                <button type="submit" class="btn btn-outline-danger" title="Xóa">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        Không có sản phẩm nào
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if products.pages > 1 %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                {% if products.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ products.prev_num }}&search={{ search }}&category={{ selected_category or '' }}&status={{ selected_status }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in products.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                    <li class="page-item {{ 'active' if page_num == products.page }}">
+                        <a class="page-link" href="?page={{ page_num }}&search={{ search }}&category={{ selected_category or '' }}&status={{ selected_status }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if products.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ products.next_num }}&search={{ search }}&category={{ selected_category or '' }}&status={{ selected_status }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hệ thống quản lý bán hàng{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Select2 -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --sidebar-width: 260px;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, #1e3a5f 0%, #0d1b2a 100%);
+            padding-top: 0;
+            z-index: 1000;
+            transition: all 0.3s;
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            padding: 1rem;
+            color: white;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+        
+        .nav-section {
+            padding: 0.5rem 1rem;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left-color: #0d6efd;
+        }
+        
+        .sidebar .nav-link i {
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+        }
+        
+        /* Main content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            background: #f8f9fa;
+        }
+        
+        /* Top navbar */
+        .top-navbar {
+            background: white;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        /* Page content */
+        .page-content {
+            padding: 1.5rem;
+        }
+        
+        /* Cards */
+        .stat-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stat-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        /* Tables */
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        
+        .table-container .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+        }
+        
+        /* Forms */
+        .form-control, .form-select {
+            border-radius: 8px;
+        }
+        
+        /* Dark mode */
+        [data-bs-theme="dark"] {
+            --bs-body-bg: #1a1d21;
+            --bs-body-color: #e9ecef;
+        }
+        
+        [data-bs-theme="dark"] .main-content {
+            background: #1a1d21;
+        }
+        
+        [data-bs-theme="dark"] .top-navbar,
+        [data-bs-theme="dark"] .stat-card,
+        [data-bs-theme="dark"] .table-container,
+        [data-bs-theme="dark"] .card {
+            background: #212529;
+            border-color: #343a40;
+        }
+        
+        [data-bs-theme="dark"] .table thead th {
+            background: #2b3035;
+        }
+        
+        /* Notification dropdown */
+        .notification-dropdown {
+            width: 350px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .notification-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .notification-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .notification-item.unread {
+            background: #e7f1ff;
+        }
+        
+        /* Print styles */
+        @media print {
+            .sidebar, .top-navbar {
+                display: none !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+            }
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-shop"></i>
+            <span>Quản lý bán hàng</span>
+        </div>
+        
+        <div class="sidebar-nav">
+            <div class="nav-section">TỔNG QUAN</div>
+            <a href="{{ url_for('main.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard</span>
+            </a>
+            
+            <div class="nav-section mt-3">BÁN HÀNG</div>
+            <a href="{{ url_for('orders.create') }}" class="nav-link {{ 'active' if request.endpoint == 'orders.create' }}">
+                <i class="bi bi-cart-plus"></i>
+                <span>Lên đơn bán hàng</span>
+            </a>
+            <a href="{{ url_for('orders.index') }}" class="nav-link {{ 'active' if request.endpoint == 'orders.index' }}">
+                <i class="bi bi-receipt"></i>
+                <span>Danh sách đơn hàng</span>
+            </a>
+            
+            <div class="nav-section mt-3">QUẢN LÝ</div>
+            <a href="{{ url_for('products.index') }}" class="nav-link {{ 'active' if 'products' in request.endpoint }}">
+                <i class="bi bi-box-seam"></i>
+                <span>Sản phẩm</span>
+            </a>
+            <a href="{{ url_for('customers.index') }}" class="nav-link {{ 'active' if 'customers' in request.endpoint }}">
+                <i class="bi bi-people"></i>
+                <span>Khách hàng</span>
+            </a>
+            <a href="{{ url_for('inventory.index') }}" class="nav-link {{ 'active' if 'inventory' in request.endpoint }}">
+                <i class="bi bi-boxes"></i>
+                <span>Kho hàng</span>
+            </a>
+            
+            <div class="nav-section mt-3">TÀI CHÍNH</div>
+            <a href="{{ url_for('transactions.index') }}" class="nav-link {{ 'active' if 'transactions' in request.endpoint }}">
+                <i class="bi bi-cash-stack"></i>
+                <span>Thu chi & Sổ quỹ</span>
+            </a>
+            <a href="{{ url_for('customers.debts') }}" class="nav-link {{ 'active' if request.endpoint == 'customers.debts' }}">
+                <i class="bi bi-credit-card"></i>
+                <span>Công nợ</span>
+            </a>
+            
+            <div class="nav-section mt-3">BÁO CÁO</div>
+            <a href="{{ url_for('reports.revenue') }}" class="nav-link {{ 'active' if 'reports' in request.endpoint }}">
+                <i class="bi bi-graph-up"></i>
+                <span>Báo cáo & Thống kê</span>
+            </a>
+            
+            {% if current_user.role == UserRole.ADMIN %}
+            <div class="nav-section mt-3">HỆ THỐNG</div>
+            <a href="{{ url_for('settings.users') }}" class="nav-link {{ 'active' if request.endpoint == 'settings.users' }}">
+                <i class="bi bi-person-gear"></i>
+                <span>Người dùng</span>
+            </a>
+            <a href="{{ url_for('settings.index') }}" class="nav-link {{ 'active' if request.endpoint == 'settings.index' }}">
+                <i class="bi bi-gear"></i>
+                <span>Cài đặt</span>
+            </a>
+            <a href="{{ url_for('settings.logs') }}" class="nav-link {{ 'active' if request.endpoint == 'settings.logs' }}">
+                <i class="bi bi-clock-history"></i>
+                <span>Nhật ký hoạt động</span>
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+    
+    <!-- Main content -->
+    <main class="main-content">
+        <!-- Top navbar -->
+        <div class="top-navbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-link d-lg-none" id="sidebarToggle">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <h5 class="mb-0">{% block page_title %}{% endblock %}</h5>
+            </div>
+            
+            <div class="d-flex align-items-center gap-3">
+                <!-- Search -->
+                <div class="input-group" style="width: 250px;">
+                    <input type="text" class="form-control form-control-sm" placeholder="Tìm kiếm..." id="globalSearch">
+                    <button class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+                
+                <!-- Notifications -->
+                <div class="dropdown">
+                    <button class="btn btn-link position-relative" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell fs-5"></i>
+                        {% set unread = get_unread_count() %}
+                        {% if unread > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ unread }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notification-dropdown">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <strong>Thông báo</strong>
+                            <a href="#" id="markAllRead" class="text-decoration-none small">Đánh dấu đã đọc</a>
+                        </div>
+                        {% set notifications = get_notifications() %}
+                        {% if notifications %}
+                            {% for n in notifications %}
+                            <div class="notification-item {{ 'unread' if not n.is_read }}">
+                                <div class="fw-semibold">{{ n.title }}</div>
+                                <div class="small text-muted">{{ n.message }}</div>
+                                <div class="small text-muted">{{ format_datetime(n.created_at) }}</div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-3 text-center text-muted">
+                                Không có thông báo mới
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Dark mode toggle -->
+                <button class="btn btn-link" id="darkModeToggle">
+                    <i class="bi bi-moon-stars fs-5"></i>
+                </button>
+                
+                <!-- User menu -->
+                <div class="dropdown">
+                    <button class="btn btn-link d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                            {{ current_user.full_name[0].upper() }}
+                        </div>
+                        <span class="d-none d-md-inline">{{ current_user.full_name }}</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-muted">{{ current_user.get_role_display() }}</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="bi bi-person me-2"></i>Thông tin cá nhân</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Đổi mật khẩu</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Page content -->
+        <div class="page-content">
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% else %}
+    {% block public_content %}{% endblock %}
+    {% endif %}
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Select2 -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <script>
+        // Dark mode toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const html = document.documentElement;
+        
+        // Check saved preference
+        if (localStorage.getItem('darkMode') === 'true') {
+            html.setAttribute('data-bs-theme', 'dark');
+            darkModeToggle.innerHTML = '<i class="bi bi-sun fs-5"></i>';
+        }
+        
+        darkModeToggle.addEventListener('click', () => {
+            const isDark = html.getAttribute('data-bs-theme') === 'dark';
+            html.setAttribute('data-bs-theme', isDark ? 'light' : 'dark');
+            darkModeToggle.innerHTML = isDark ? '<i class="bi bi-moon-stars fs-5"></i>' : '<i class="bi bi-sun fs-5"></i>';
+            localStorage.setItem('darkMode', !isDark);
+        });
+        
+        // Sidebar toggle (mobile)
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.getElementById('sidebar');
+        
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('show');
+            });
+        }
+        
+        // Mark all notifications as read
+        document.getElementById('markAllRead')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            await fetch('/notifications/mark-all-read');
+            location.reload();
+        });
+        
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+        
+        // Initialize Select2
+        $(document).ready(function() {
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                allowClear: true
+            });
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

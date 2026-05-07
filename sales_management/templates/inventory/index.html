@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Kho hàng{% endblock %}
+{% block page_title %}Quản lý kho hàng{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <p class="text-muted mb-1">Tổng sản phẩm</p><h3>{{ total_products }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <p class="text-muted mb-1">Sắp hết hàng</p><h3 class="text-warning">{{ low_stock }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <p class="text-muted mb-1">Hết hàng</p><h3 class="text-danger">{{ out_of_stock }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="card-body">
+            <p class="text-muted mb-1">Giá trị tồn kho</p><h3 class="text-success">{{ format_currency(total_value) }}</h3>
+        </div></div>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <form method="GET" class="d-flex gap-2">
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Tìm sản phẩm...">
+                    <button class="btn btn-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" onchange="location.href='?status='+this.value">
+                    <option value="">Tất cả</option>
+                    <option value="low" {{ 'selected' if selected_status == 'low' }}>Sắp hết</option>
+                    <option value="out" {{ 'selected' if selected_status == 'out' }}>Hết hàng</option>
+                </select>
+            </div>
+            <div class="col-md-5 text-end">
+                <a href="{{ url_for('inventory.import_stock') }}" class="btn btn-success"><i class="bi bi-box-arrow-in-down me-2"></i>Nhập kho</a>
+                <a href="{{ url_for('inventory.export_stock') }}" class="btn btn-warning"><i class="bi bi-box-arrow-up me-2"></i>Xuất kho</a>
+                <a href="{{ url_for('inventory.history') }}" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-2"></i>Lịch sử</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="table-container">
+    <table class="table table-hover">
+        <thead><tr><th>Mã SP</th><th>Tên</th><th class="text-center">Tồn kho</th><th class="text-center">Tối thiểu</th><th class="text-end">Giá trị</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+            {% for p in products.items %}
+            <tr>
+                <td>{{ p.code }}</td>
+                <td>{{ p.name }}</td>
+                <td class="text-center">{{ p.stock_quantity }} {{ p.unit }}</td>
+                <td class="text-center">{{ p.min_stock }}</td>
+                <td class="text-end">{{ format_currency(p.stock_quantity * p.cost_price) }}</td>
+                <td>
+                    {% if p.stock_quantity <= 0 %}<span class="badge bg-danger">Hết hàng</span>
+                    {% elif p.is_low_stock() %}<span class="badge bg-warning text-dark">Sắp hết</span>
+                    {% else %}<span class="badge bg-success">Đủ hàng</span>{% endif %}
+                </td>
+            </tr>
+            {% else %}<tr><td colspan="6" class="text-center py-4">Không có dữ liệu</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

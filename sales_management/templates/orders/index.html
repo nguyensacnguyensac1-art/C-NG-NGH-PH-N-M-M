@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Danh sách đơn hàng{% endblock %}
+{% block page_title %}Danh sách đơn hàng{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Tìm mã đơn, tên KH...">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="status">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="pending" {{ 'selected' if selected_status == 'pending' }}>Đang xử lý</option>
+                    <option value="paid" {{ 'selected' if selected_status == 'paid' }}>Đã thanh toán</option>
+                    <option value="cancelled" {{ 'selected' if selected_status == 'cancelled' }}>Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" name="date_from" value="{{ date_from }}" placeholder="Từ ngày">
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" name="date_to" value="{{ date_to }}" placeholder="Đến ngày">
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i></button>
+            </div>
+            <div class="col-md-2 text-end">
+                <a href="{{ url_for('orders.create') }}" class="btn btn-success"><i class="bi bi-plus-circle me-2"></i>Lên đơn</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Nhân viên</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Thanh toán</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders.items %}
+                <tr>
+                    <td><a href="{{ url_for('orders.view', id=order.id) }}"><strong>{{ order.order_code }}</strong></a></td>
+                    <td>{{ order.customer.name if order.customer else 'Khách lẻ' }}</td>
+                    <td>{{ order.cashier.full_name }}</td>
+                    <td class="text-end">{{ format_currency(order.total_amount) }}</td>
+                    <td class="text-center">
+                        {% if order.payment_method.value == 'cash' %}
+                        <span class="badge bg-success">Tiền mặt</span>
+                        {% elif order.payment_method.value == 'transfer' %}
+                        <span class="badge bg-info">Chuyển khoản</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">Ghi nợ</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if order.status.value == 'paid' %}
+                        <span class="badge bg-success">Đã thanh toán</span>
+                        {% elif order.status.value == 'pending' %}
+                        <span class="badge bg-warning text-dark">Đang xử lý</span>
+                        {% else %}
+                        <span class="badge bg-danger">Đã hủy</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ format_datetime(order.created_at) }}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('orders.view', id=order.id) }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                            <a href="{{ url_for('orders.print_invoice', id=order.id) }}" class="btn btn-outline-secondary" target="_blank"><i class="bi bi-printer"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">Không có đơn hàng nào</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if orders.pages > 1 %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                {% if orders.has_prev %}
+                <li class="page-item"><a class="page-link" href="?page={{ orders.prev_num }}&search={{ search }}&status={{ selected_status }}"><i class="bi bi-chevron-left"></i></a></li>
+                {% endif %}
+                {% for page_num in orders.iter_pages() %}
+                    {% if page_num %}
+                    <li class="page-item {{ 'active' if page_num == orders.page }}"><a class="page-link" href="?page={{ page_num }}&search={{ search }}&status={{ selected_status }}">{{ page_num }}</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                {% if orders.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ orders.next_num }}&search={{ search }}&status={{ selected_status }}"><i class="bi bi-chevron-right"></i></a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo doanh thu{% endblock %}
+{% block page_title %}Báo cáo doanh thu{% endblock %}
+{% block content %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <select class="form-select" name="period">
+                    <option value="today" {{ 'selected' if period == 'today' }}>Hôm nay</option>
+                    <option value="this_week" {{ 'selected' if period == 'this_week' }}>Tuần này</option>
+                    <option value="this_month" {{ 'selected' if period == 'this_month' }}>Tháng này</option>
+                    <option value="this_year" {{ 'selected' if period == 'this_year' }}>Năm nay</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_from" value="{{ date_from }}"></div>
+            <div class="col-md-2"><input type="date" class="form-control" name="date_to" value="{{ date_to }}"></div>
+            <div class="col-md-1"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div>
+            <div class="col-md-5 text-end">
+                <a href="{{ url_for('reports.export', report_type='revenue') }}?period={{ period }}" class="btn btn-success"><i class="bi bi-download me-2"></i>Xuất Excel</a>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card bg-primary text-white"><div class="card-body">
+            <h6>Tổng doanh thu</h6><h3>{{ format_currency(total_revenue) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card bg-success text-white"><div class="card-body">
+            <h6>Lợi nhuận</h6><h3>{{ format_currency(total_profit) }}</h3>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card"><div class="card-body">
+            <h6>Số đơn hàng</h6><h3>{{ total_orders }}</h3>
+        </div></div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header"><h6 class="mb-0">Biểu đồ doanh thu</h6></div>
+    <div class="card-body">
+        <canvas id="revenueChart" height="300"></canvas>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('revenueChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+            label: 'Doanh thu',
+            data: {{ chart_data | tojson }},
+            backgroundColor: 'rgba(13, 110, 253, 0.5)',
+            borderColor: 'rgb(13, 110, 253)',
+            borderWidth: 1
+        }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+});
+</script>
+{% endblock %}

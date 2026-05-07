@@ -1,0 +1,686 @@
+{% extends "base.html" %}
+
+{% block title %}Lên đơn bán hàng - Hệ thống quản lý bán hàng{% endblock %}
+{% block page_title %}Lên đơn bán hàng{% endblock %}
+
+{% block extra_css %}
+<style>
+    .product-search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .product-search-results.show {
+        display: block;
+    }
+    
+    .product-item {
+        padding: 10px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background 0.2s;
+    }
+    
+    .product-item:hover {
+        background: #f8f9fa;
+    }
+    
+    .product-item:last-child {
+        border-bottom: none;
+    }
+    
+    .cart-table {
+        font-size: 0.9rem;
+    }
+    
+    .cart-table input {
+        text-align: right;
+    }
+    
+    .total-section {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+    }
+    
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .total-row:last-child {
+        border-bottom: none;
+    }
+    
+    .total-final {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #198754;
+    }
+    
+    .barcode-input {
+        font-size: 1.2rem;
+        padding: 12px 20px;
+    }
+    
+    [data-bs-theme="dark"] .product-search-results {
+        background: #212529;
+        border-color: #343a40;
+    }
+    
+    [data-bs-theme="dark"] .product-item:hover {
+        background: #2b3035;
+    }
+    
+    [data-bs-theme="dark"] .total-section {
+        background: #2b3035;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('orders.create') }}" id="orderForm">
+    <div class="row g-4">
+        <!-- Left Column - Products -->
+        <div class="col-lg-8">
+            <!-- Barcode Scanner -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                                <input type="text" class="form-control barcode-input" id="barcodeInput" 
+                                       placeholder="Quét mã vạch hoặc nhập mã sản phẩm..." autofocus>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product Search -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i>Tìm kiếm sản phẩm</h6>
+                </div>
+                <div class="card-body">
+                    <div class="position-relative">
+                        <input type="text" class="form-control" id="productSearch" 
+                               placeholder="Nhập tên hoặc mã sản phẩm...">
+                        <div class="product-search-results" id="searchResults"></div>
+                    </div>
+                    
+                    <!-- Quick product buttons -->
+                    <div class="mt-3">
+                        <small class="text-muted d-block mb-2">Sản phẩm thường bán:</small>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for product in products[:10] %}
+                            <button type="button" class="btn btn-outline-secondary btn-sm quick-add" 
+                                    data-id="{{ product.id }}"
+                                    data-name="{{ product.name }}"
+                                    data-price="{{ product.sale_price }}"
+                                    data-stock="{{ product.stock_quantity }}"
+                                    data-unit="{{ product.unit }}">
+                                {{ product.name[:20] }}{% if product.name|length > 20 %}...{% endif %}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cart -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-cart3 me-2"></i>Giỏ hàng</h6>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="clearCart">
+                        <i class="bi bi-trash"></i> Xóa tất cả
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover cart-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">#</th>
+                                    <th>Sản phẩm</th>
+                                    <th style="width: 100px;">Số lượng</th>
+                                    <th style="width: 150px;">Đơn giá</th>
+                                    <th style="width: 150px;">Thành tiền</th>
+                                    <th style="width: 50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cartBody">
+                                <tr id="emptyCart">
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+                                        Chưa có sản phẩm nào trong giỏ hàng
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column - Customer & Payment -->
+        <div class="col-lg-4">
+            <!-- Customer Selection -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-person me-2"></i>Khách hàng</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#quickCustomerModal">
+                        <i class="bi bi-plus-circle"></i> Thêm mới
+                    </button>
+                </div>
+                <div class="card-body">
+                    <select class="form-select select2" name="customer_id" id="customerSelect">
+                        <option value="">-- Khách lẻ --</option>
+                        {% for customer in customers %}
+                        <option value="{{ customer.id }}" 
+                                data-type="{{ customer.customer_type.value }}"
+                                data-discount="{{ customer.get_discount_rate() }}">
+                            {{ customer.name }} - {{ customer.phone or 'N/A' }} ({{ customer.get_type_display() }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    
+                    <div id="customerInfo" class="mt-3 d-none">
+                        <div class="alert alert-info mb-0 py-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Loại khách:</span>
+                                <strong id="customerType">-</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Chiết khấu:</span>
+                                <strong id="customerDiscount">0%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Payment -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-credit-card me-2"></i>Thanh toán</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Phương thức thanh toán</label>
+                        <select class="form-select" name="payment_method" id="paymentMethod">
+                            <option value="cash">💵 Tiền mặt</option>
+                            <option value="transfer">🏦 Chuyển khoản</option>
+                            <option value="debt">📝 Ghi nợ</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Giảm giá (%)</label>
+                            <input type="number" class="form-control" name="discount_percent" id="discountPercent" 
+                                   value="0" min="0" max="100" step="0.5">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Giảm giá (VNĐ)</label>
+                            <input type="number" class="form-control" name="discount_amount" id="discountAmount" 
+                                   value="0" min="0" step="1000">
+                        </div>
+                    </div>
+                    
+                    <div class="total-section">
+                        <div class="total-row">
+                            <span>Tạm tính:</span>
+                            <span id="subtotal">0 đ</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Giảm giá:</span>
+                            <span id="discountDisplay" class="text-danger">-0 đ</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Thuế VAT:</span>
+                            <span id="taxDisplay">0 đ</span>
+                        </div>
+                        <div class="total-row">
+                            <span>TỔNG CỘNG:</span>
+                            <span class="total-final" id="totalAmount">0 đ</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <label class="form-label">Khách đưa</label>
+                        <input type="number" class="form-control form-control-lg" name="paid_amount" id="paidAmount" 
+                               value="0" min="0" step="1000">
+                    </div>
+                    
+                    <div class="mt-2">
+                        <div class="d-flex justify-content-between">
+                            <span>Tiền thừa:</span>
+                            <strong id="changeAmount" class="text-success">0 đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between" id="debtRow" style="display: none !important;">
+                            <span>Còn nợ:</span>
+                            <strong id="debtAmount" class="text-danger">0 đ</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <label class="form-label">Ghi chú</label>
+                        <textarea class="form-control" name="note" rows="2" placeholder="Ghi chú đơn hàng..."></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-success btn-lg" id="submitOrder" disabled>
+                    <i class="bi bi-check-circle me-2"></i>Hoàn tất đơn hàng
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                    <i class="bi bi-printer me-2"></i>In hóa đơn
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Quick Customer Modal -->
+<div class="modal fade" id="quickCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm khách hàng mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Tên khách hàng <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="quickCustomerName" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="quickCustomerPhone" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" id="saveQuickCustomer">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let cart = [];
+    let vatRate = 0; // Will be set from server settings
+    
+    // Format currency
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+    }
+    
+    // Add product to cart
+    function addToCart(product) {
+        const existing = cart.find(item => item.id === product.id);
+        
+        if (existing) {
+            if (existing.quantity < product.stock) {
+                existing.quantity++;
+            } else {
+                alert('Không đủ hàng trong kho!');
+                return;
+            }
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                quantity: 1,
+                stock: product.stock,
+                unit: product.unit
+            });
+        }
+        
+        renderCart();
+        document.getElementById('productSearch').value = '';
+        document.getElementById('searchResults').classList.remove('show');
+    }
+    
+    // Remove from cart
+    function removeFromCart(productId) {
+        cart = cart.filter(item => item.id !== productId);
+        renderCart();
+    }
+    
+    // Update quantity
+    function updateQuantity(productId, quantity) {
+        const item = cart.find(item => item.id === productId);
+        if (item) {
+            quantity = parseInt(quantity);
+            if (quantity > item.stock) {
+                alert('Không đủ hàng trong kho!');
+                quantity = item.stock;
+            }
+            if (quantity < 1) quantity = 1;
+            item.quantity = quantity;
+            renderCart();
+        }
+    }
+    
+    // Update price
+    function updatePrice(productId, price) {
+        const item = cart.find(item => item.id === productId);
+        if (item) {
+            item.price = parseFloat(price) || 0;
+            renderCart();
+        }
+    }
+    
+    // Render cart
+    function renderCart() {
+        const tbody = document.getElementById('cartBody');
+        const emptyCart = document.getElementById('emptyCart');
+        const submitBtn = document.getElementById('submitOrder');
+        
+        if (cart.length === 0) {
+            tbody.innerHTML = `
+                <tr id="emptyCart">
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+                        Chưa có sản phẩm nào trong giỏ hàng
+                    </td>
+                </tr>
+            `;
+            submitBtn.disabled = true;
+        } else {
+            let html = '';
+            cart.forEach((item, index) => {
+                const subtotal = item.price * item.quantity;
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>
+                            <strong>${item.name}</strong>
+                            <input type="hidden" name="product_ids[]" value="${item.id}">
+                            <br><small class="text-muted">Tồn: ${item.stock} ${item.unit}</small>
+                        </td>
+                        <td>
+                            <input type="number" class="form-control form-control-sm" 
+                                   name="quantities[]" value="${item.quantity}" min="1" max="${item.stock}"
+                                   onchange="updateQuantity(${item.id}, this.value)">
+                        </td>
+                        <td>
+                            <input type="number" class="form-control form-control-sm" 
+                                   name="unit_prices[]" value="${item.price}" min="0" step="1000"
+                                   onchange="updatePrice(${item.id}, this.value)">
+                        </td>
+                        <td class="text-end">${formatCurrency(subtotal)}</td>
+                        <td>
+                            <button type="button" class="btn btn-link text-danger p-0" 
+                                    onclick="removeFromCart(${item.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            submitBtn.disabled = false;
+        }
+        
+        calculateTotal();
+    }
+    
+    // Calculate total
+    function calculateTotal() {
+        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const discountPercent = parseFloat(document.getElementById('discountPercent').value) || 0;
+        const discountAmount = parseFloat(document.getElementById('discountAmount').value) || 0;
+        
+        const totalDiscount = discountAmount + (subtotal * discountPercent / 100);
+        const afterDiscount = subtotal - totalDiscount;
+        const tax = afterDiscount * vatRate / 100;
+        const total = afterDiscount + tax;
+        
+        document.getElementById('subtotal').textContent = formatCurrency(subtotal);
+        document.getElementById('discountDisplay').textContent = '-' + formatCurrency(totalDiscount);
+        document.getElementById('taxDisplay').textContent = formatCurrency(tax);
+        document.getElementById('totalAmount').textContent = formatCurrency(total);
+        
+        // Calculate change/debt
+        const paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+        const change = paid - total;
+        
+        if (change >= 0) {
+            document.getElementById('changeAmount').textContent = formatCurrency(change);
+            document.getElementById('changeAmount').parentElement.style.display = '';
+            document.getElementById('debtRow').style.display = 'none';
+        } else {
+            document.getElementById('changeAmount').parentElement.style.display = 'none';
+            document.getElementById('debtRow').style.display = '';
+            document.getElementById('debtAmount').textContent = formatCurrency(Math.abs(change));
+        }
+    }
+    
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        // Product search
+        const searchInput = document.getElementById('productSearch');
+        const searchResults = document.getElementById('searchResults');
+        let searchTimeout;
+        
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+            
+            if (query.length < 2) {
+                searchResults.classList.remove('show');
+                return;
+            }
+            
+            searchTimeout = setTimeout(async () => {
+                const response = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
+                const products = await response.json();
+                
+                if (products.length > 0) {
+                    searchResults.innerHTML = products.map(p => `
+                        <div class="product-item" onclick='addToCart(${JSON.stringify({
+                            id: p.id,
+                            name: p.name,
+                            price: p.sale_price,
+                            stock: p.stock_quantity,
+                            unit: p.unit
+                        })})'>
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>${p.name}</strong>
+                                    <br><small class="text-muted">${p.code}${p.barcode ? ' | ' + p.barcode : ''}</small>
+                                </div>
+                                <div class="text-end">
+                                    <strong class="text-primary">${formatCurrency(p.sale_price)}</strong>
+                                    <br><small class="text-muted">Tồn: ${p.stock_quantity}</small>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    searchResults.classList.add('show');
+                } else {
+                    searchResults.innerHTML = '<div class="p-3 text-center text-muted">Không tìm thấy sản phẩm</div>';
+                    searchResults.classList.add('show');
+                }
+            }, 300);
+        });
+        
+        // Barcode input
+        const barcodeInput = document.getElementById('barcodeInput');
+        barcodeInput.addEventListener('keypress', async function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const barcode = this.value.trim();
+                
+                if (barcode) {
+                    try {
+                        const response = await fetch(`/api/products/barcode/${encodeURIComponent(barcode)}`);
+                        if (response.ok) {
+                            const product = await response.json();
+                            addToCart({
+                                id: product.id,
+                                name: product.name,
+                                price: product.sale_price,
+                                stock: product.stock_quantity,
+                                unit: product.unit
+                            });
+                        } else {
+                            // Try search by code
+                            const searchResponse = await fetch(`/api/products/search?q=${encodeURIComponent(barcode)}`);
+                            const products = await searchResponse.json();
+                            if (products.length === 1) {
+                                const p = products[0];
+                                addToCart({
+                                    id: p.id,
+                                    name: p.name,
+                                    price: p.sale_price,
+                                    stock: p.stock_quantity,
+                                    unit: p.unit
+                                });
+                            } else {
+                                alert('Không tìm thấy sản phẩm!');
+                            }
+                        }
+                    } catch (err) {
+                        alert('Không tìm thấy sản phẩm!');
+                    }
+                    this.value = '';
+                }
+            }
+        });
+        
+        // Quick add buttons
+        document.querySelectorAll('.quick-add').forEach(btn => {
+            btn.addEventListener('click', function() {
+                addToCart({
+                    id: parseInt(this.dataset.id),
+                    name: this.dataset.name,
+                    price: parseFloat(this.dataset.price),
+                    stock: parseInt(this.dataset.stock),
+                    unit: this.dataset.unit
+                });
+            });
+        });
+        
+        // Clear cart
+        document.getElementById('clearCart').addEventListener('click', function() {
+            if (confirm('Xóa tất cả sản phẩm khỏi giỏ hàng?')) {
+                cart = [];
+                renderCart();
+            }
+        });
+        
+        // Customer selection
+        document.getElementById('customerSelect').addEventListener('change', function() {
+            const option = this.options[this.selectedIndex];
+            const customerInfo = document.getElementById('customerInfo');
+            
+            if (this.value) {
+                const type = option.dataset.type;
+                const discount = option.dataset.discount;
+                
+                document.getElementById('customerType').textContent = 
+                    type === 'vip' ? 'VIP' : type === 'loyal' ? 'Thân thiết' : 'Thường';
+                document.getElementById('customerDiscount').textContent = discount + '%';
+                document.getElementById('discountPercent').value = discount;
+                
+                customerInfo.classList.remove('d-none');
+            } else {
+                customerInfo.classList.add('d-none');
+                document.getElementById('discountPercent').value = 0;
+            }
+            
+            calculateTotal();
+        });
+        
+        // Discount changes
+        document.getElementById('discountPercent').addEventListener('input', calculateTotal);
+        document.getElementById('discountAmount').addEventListener('input', calculateTotal);
+        document.getElementById('paidAmount').addEventListener('input', calculateTotal);
+        
+        // Quick customer
+        document.getElementById('saveQuickCustomer').addEventListener('click', async function() {
+            const name = document.getElementById('quickCustomerName').value.trim();
+            const phone = document.getElementById('quickCustomerPhone').value.trim();
+            
+            if (!name || !phone) {
+                alert('Vui lòng nhập đầy đủ thông tin!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/customers/quick-create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    // Add to select
+                    const select = document.getElementById('customerSelect');
+                    const option = new Option(
+                        `${result.name} - ${result.phone} (${result.type_display})`,
+                        result.id
+                    );
+                    option.dataset.type = result.customer_type;
+                    option.dataset.discount = result.discount_rate;
+                    select.add(option);
+                    select.value = result.id;
+                    
+                    // Trigger change event
+                    select.dispatchEvent(new Event('change'));
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('quickCustomerModal')).hide();
+                    
+                    // Clear form
+                    document.getElementById('quickCustomerName').value = '';
+                    document.getElementById('quickCustomerPhone').value = '';
+                } else {
+                    alert(result.error || 'Có lỗi xảy ra!');
+                }
+            } catch (err) {
+                alert('Có lỗi xảy ra!');
+            }
+        });
+        
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.classList.remove('show');
+            }
+        });
+        
+        // Form submit validation
+        document.getElementById('orderForm').addEventListener('submit', function(e) {
+            if (cart.length === 0) {
+                e.preventDefault();
+                alert('Vui lòng thêm sản phẩm vào giỏ hàng!');
+            }
+        });
+    });
+</script>
+{% endblock %}
